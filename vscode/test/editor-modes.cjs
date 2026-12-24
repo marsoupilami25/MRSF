@@ -186,5 +186,19 @@ module.exports = async function verifyEditorModes(page, artifacts, { eventually,
   "The text diff must show the selected comment");
   assert.ok(vscode.window.tabGroups.activeTabGroup.activeTab.input instanceof vscode.TabInputTextDiff,
     "Showing a comment must not leave the text diff");
-  console.log("Editor modes passed: native Text Editor, seven Unicode before/after/inside edits and undo, selection comments with and without unsaved changes, save reanchoring, unsupported hybrid mode and return, comment on a given range without a text editor, third-party editor, text diff");
+
+  await vscode.window.showTextDocument(other, { preview: false });
+  const configuration = vscode.workspace.getConfiguration("workbench");
+  await configuration.update("diffEditorAssociations", { "*.md": "sidemark-test.editor" }, vscode.ConfigurationTarget.Workspace);
+  await vscode.commands.executeCommand("vscode.diff", other, target, "Custom diff");
+  await eventually(() => vscode.window.tabGroups.activeTabGroup.activeTab.label === "Custom diff", "The diff must open");
+  assert.equal(vscode.window.tabGroups.activeTabGroup.activeTab.input, undefined, "VS Code gives no input for this diff");
+  await vscode.commands.executeCommand("mrsf.setActiveDocument", target, "sidemark-test.editor");
+  const customDiffSidebar = await findFrame(page, '[data-id="emoji-prefix"]', "The sidebar must follow the announced document");
+  await customDiffSidebar.locator('[data-id="emoji-prefix"] .comment-main').click();
+  await eventually(() => revealed.length > 1, "The third-party editor must be asked to show the comment in its diff");
+  assert.deepEqual(revealed[1], [target.toString(), expected.line]);
+  await vscode.commands.executeCommand("mrsf.setActiveDocument");
+  await configuration.update("diffEditorAssociations", undefined, vscode.ConfigurationTarget.Workspace);
+  console.log("Editor modes passed: native Text Editor, seven Unicode before/after/inside edits and undo, selection comments with and without unsaved changes, save reanchoring, unsupported hybrid mode and return, comment on a given range without a text editor, third-party editor and its diff, text diff");
 };
