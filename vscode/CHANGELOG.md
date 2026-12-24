@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 - `mrsf.addInlineComment` accepts a document and a range, so that other extensions can comment on a selection without a text editor.
+- The sidebar follows third-party Markdown editors that declare their support for Sidemark, and asks them to show the selected comment.
 
 ### Fixed
 - Capture the selected text of a new comment from the open document, so that unsaved changes no longer store the wrong text.

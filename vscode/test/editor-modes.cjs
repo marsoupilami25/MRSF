@@ -163,5 +163,14 @@ module.exports = async function verifyEditorModes(page, artifacts, { eventually,
   }, { line: 3, start_column: 6, end_column: 9, selected_text: "日本語" },
   "A given range must be saved with exact UTF-16 columns and text");
   assert.equal(vscode.window.visibleTextEditors.length, 0, "Adding a comment on a given range must not open a text editor");
-  console.log("Editor modes passed: native Text Editor, seven Unicode before/after/inside edits and undo, selection comments with and without unsaved changes, save reanchoring, unsupported hybrid mode and return, comment on a given range without a text editor");
+
+  await vscode.commands.executeCommand("vscode.openWith", target, "sidemark-test.editor");
+  const thirdParty = await findFrame(page, '[data-id="emoji-prefix"]', "The sidebar must follow a declared third-party editor");
+  await thirdParty.locator('[data-id="emoji-prefix"] .comment-main').click();
+  const { revealed } = vscode.extensions.getExtension("sidemark-test.third-party-editor").exports;
+  await eventually(() => revealed.length > 0, "The third-party editor must be asked to show the comment");
+  const expected = JSON.parse(await fs.readFile(sidecarPath, "utf8")).comments.find(({ id }) => id === "emoji-prefix");
+  assert.deepEqual(revealed, [[target.toString(), expected.line]]);
+  assert.equal(vscode.window.visibleTextEditors.length, 0, "Showing the comment must not open a text editor");
+  console.log("Editor modes passed: native Text Editor, seven Unicode before/after/inside edits and undo, selection comments with and without unsaved changes, save reanchoring, unsupported hybrid mode and return, comment on a given range without a text editor, third-party editor");
 };
