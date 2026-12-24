@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 - Capture the selected text of a new comment from the open document, so that unsaved changes no longer store the wrong text.
+- Follow text diffs: the sidebar shows the comments of the modified file, and shows or adds a comment without leaving the diff.
 
 ## [0.6.1] - 2026-11-03
 

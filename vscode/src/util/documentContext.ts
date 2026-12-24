@@ -13,14 +13,21 @@ export function findRevealCommand(viewType: string): string | undefined {
     .find((editor) => editor.viewType === viewType)?.revealCommand;
 }
 
+/** Whether the active tab is a text diff with this document as its modified side. */
+export function isInActiveTextDiff(uri: vscode.Uri): boolean {
+  const input = vscode.window.tabGroups.activeTabGroup?.activeTab?.input;
+  return input instanceof vscode.TabInputTextDiff && input.modified.toString() === uri.toString();
+}
+
 export function resolveDocumentUri(fallback?: vscode.Uri): vscode.Uri | undefined {
   const input = vscode.window.tabGroups.activeTabGroup?.activeTab?.input;
   if (input instanceof vscode.TabInputCustom) {
     return input.viewType === MARKDOWN_PREVIEW || findRevealCommand(input.viewType) ? input.uri : undefined;
   }
-  if (input instanceof vscode.TabInputText) {
-    const document = vscode.workspace.textDocuments.find((candidate) => candidate.uri.toString() === input.uri.toString());
-    return document?.languageId === "markdown" ? input.uri : undefined;
+  if (input instanceof vscode.TabInputText || input instanceof vscode.TabInputTextDiff) {
+    const uri = input instanceof vscode.TabInputTextDiff ? input.modified : input.uri;
+    const document = vscode.workspace.textDocuments.find((candidate) => candidate.uri.toString() === uri.toString());
+    return document?.languageId === "markdown" ? uri : undefined;
   }
   if (input && !isLegacyMarkdownPreview(input)) {
     return undefined;
