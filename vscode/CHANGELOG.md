@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- `mrsf.addInlineComment` accepts a document and a range, so that other extensions can comment on a selection without a text editor.
+
 ### Fixed
 - Capture the selected text of a new comment from the open document, so that unsaved changes no longer store the wrong text.
 

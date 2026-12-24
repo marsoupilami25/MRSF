@@ -35,8 +35,8 @@ module.exports = async function verifyEditorModes(page, artifacts, { eventually,
     assert.equal(document.getText(new vscode.Range(line, start, line, end)), selectedText);
   }
 
-  async function addSelectionComment(text) {
-    const adding = vscode.commands.executeCommand("mrsf.addInlineComment");
+  async function addSelectionComment(text, ...args) {
+    const adding = vscode.commands.executeCommand("mrsf.addInlineComment", ...args);
     const input = page.getByPlaceholder("Enter your comment...", { exact: true });
     await input.fill(text);
     await input.press("Enter");
@@ -149,5 +149,19 @@ module.exports = async function verifyEditorModes(page, artifacts, { eventually,
   assert.deepEqual({ line: unsaved.line, selected_text: unsaved.selected_text }, { line: 4, selected_text: "beta" },
     "Selected text must come from the unsaved document, not from the file on disk");
   await vscode.commands.executeCommand("workbench.action.revertAndCloseActiveEditor");
-  console.log("Editor modes passed: native Text Editor, seven Unicode before/after/inside edits and undo, selection comments with and without unsaved changes, save reanchoring, unsupported hybrid mode and return");
+
+  const rangeUri = vscode.Uri.joinPath(root, "given-range.md");
+  const rangeSidecar = `${rangeUri.fsPath}.review.json`;
+  await fs.writeFile(rangeUri.fsPath, "# Title\n\n👩‍💻 日本語 text\n");
+  await fs.writeFile(rangeSidecar, JSON.stringify({ mrsf_version: "1.0", document: "given-range.md", comments: [] }));
+  await vscode.commands.executeCommand("vscode.openWith", rangeUri, "vscode.markdown.preview.editor");
+  await eventually(() => vscode.window.visibleTextEditors.length === 0, "Only the preview must be visible");
+  await addSelectionComment("Comment on a given range", rangeUri, new vscode.Range(2, 6, 2, 9));
+  const [ranged] = JSON.parse(await fs.readFile(rangeSidecar, "utf8")).comments;
+  assert.deepEqual({
+    line: ranged.line, start_column: ranged.start_column, end_column: ranged.end_column, selected_text: ranged.selected_text,
+  }, { line: 3, start_column: 6, end_column: 9, selected_text: "日本語" },
+  "A given range must be saved with exact UTF-16 columns and text");
+  assert.equal(vscode.window.visibleTextEditors.length, 0, "Adding a comment on a given range must not open a text editor");
+  console.log("Editor modes passed: native Text Editor, seven Unicode before/after/inside edits and undo, selection comments with and without unsaved changes, save reanchoring, unsupported hybrid mode and return, comment on a given range without a text editor");
 };
