@@ -1,11 +1,11 @@
 import * as esbuild from "esbuild";
+import { execFileSync } from "node:child_process";
+import { createRequire } from "node:module";
 
 const isWatch = process.argv.includes("--watch");
 
-// Banner for bin: shebang + createRequire polyfill so esbuild's CJS-to-ESM
-// shim can resolve Node built-ins (process, fs, etc.) at runtime.
-const binBanner = [
-  "#!/usr/bin/env node",
+// Let bundled CommonJS dependencies require Node built-ins from ESM.
+const requireBanner = [
   'import { createRequire as __createRequire } from "node:module";',
   "const require = __createRequire(import.meta.url);",
 ].join("\n");
@@ -21,7 +21,7 @@ await esbuild.build({
   sourcemap: false,
   minify: !isWatch,
   treeShaking: true,
-  banner: { js: binBanner },
+  banner: { js: `#!/usr/bin/env node\n${requireBanner}` },
 });
 
 // Read version from package.json to inject at build time
@@ -42,11 +42,12 @@ await esbuild.build({
   sourcemap: false,
   minify: !isWatch,
   treeShaking: true,
+  banner: { js: requireBanner },
   define: { PKG_VERSION: JSON.stringify(pkg.version) },
 });
 
 // Also emit type declarations via tsc
-const { execSync } = await import("node:child_process");
-execSync("npx tsc --emitDeclarationOnly", { stdio: "inherit" });
+const tsc = createRequire(import.meta.url).resolve("typescript/bin/tsc");
+execFileSync(process.execPath, [tsc, "--emitDeclarationOnly"], { stdio: "inherit" });
 
 console.log("Build complete.");

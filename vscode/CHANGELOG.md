@@ -11,10 +11,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `mrsf.addInlineComment` accepts a document and a range, so that other extensions can comment on a selection without a text editor.
 - The sidebar follows third-party Markdown editors that declare their support for Sidemark, and asks them to show the selected comment.
 - The `mrsf.setActiveDocument` command, for these editors to tell which document their active diff shows.
+- Compact sidebar view, with one line per comment and the thread of the selected one (`sidemark.sidebarDensity`).
+- Sidebar menu to show all comments, unresolved ones only, or comments grouped by status (`sidemark.sidebarGroupByStatus`).
+
+### Changed
+- Redesigned sidebar: theme colors, monochrome icons instead of emoji, author initials, the commented text, and actions shown on hover or keyboard focus.
+- Editor icons: the filled bubble of the sidebar, colored by status, in the gutter, line previews and hovers. The Markdown preview uses the same icons, a plain (+), and shows a count only when a line has several messages.
+- Moved the general sidebar actions to the native title bar of the view.
 
 ### Fixed
 - Capture the selected text of a new comment from the open document, so that unsaved changes no longer store the wrong text.
 - Follow text diffs: the sidebar shows the comments of the modified file, and shows or adds a comment without leaving the diff.
+- Escape comment IDs and severities from the sidecar in the sidebar page.
 
 ## [0.6.1] - 2026-11-03
 

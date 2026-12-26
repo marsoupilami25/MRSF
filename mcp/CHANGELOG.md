@@ -4,6 +4,23 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.8.2] - 2026-12-25
+
+### Fixed
+- Emit TypeScript declarations without invoking `npx`, avoiding a Windows build warning.
+- Load the bundled MCP server library in a standalone Node.js ESM process.
+- Publish to the official npm registry with public access and normalized executable and repository metadata.
+- Use a portable filesystem fixture for the workspace guard test.
+
+## [0.8.1] - 2026-12-25
+
+### Security
+- SSE transport (`--transport sse`) previously listened on all network interfaces without authentication, and tools accepted any `cwd` or absolute `document` path (CWE-306, CWE-22). Users of SSE mode should upgrade; the default stdio transport was not affected.
+- SSE now binds to `127.0.0.1` by default; `--host` selects another address, which requires `--token` (or `MRSF_MCP_TOKEN`).
+- Requests with an unexpected `Host` (DNS rebinding) or a foreign `Origin` are rejected, and a bearer token is enforced when configured. `--allowed-host` adds permitted hosts.
+- All tool and resource paths are confined to a workspace root fixed at startup (`--root`, default: the start directory), including symlink and `..` escapes, and only Markdown documents and MRSF sidecars are accepted.
+- `SECURITY.md` now documents that SSE mode opens a network port.
+
 ## [0.8.0] - 2026-11-03
 
 ### Changed
