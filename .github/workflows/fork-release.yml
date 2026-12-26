@@ -1,0 +1,85 @@
+# Unofficial builds of the VS Code extension, published as GitHub releases of
+# this fork only. Nothing is sent to the Marketplace.
+name: Fork release
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fork-release
+
+jobs:
+  release:
+    name: Build and release the VSIX
+    # Only from the main branch of the fork.
+    if: github.repository == 'marsoupilami25/MRSF' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Prepare extension dependencies
+        run: |
+          npm --prefix cli ci
+          npm --prefix cli run build
+          npm --prefix plugins/monaco ci
+          npm --prefix vscode ci
+      - name: Type-check and unit tests
+        run: |
+          npm --prefix vscode run lint
+          npm --prefix vscode test
+      - name: Build
+        run: npm --prefix vscode run build
+      # The version stays the one of upstream. The build number is in the
+      # displayed name, so that the installed build can be identified.
+      - name: Name the build
+        id: name
+        env:
+          BUILD: ${{ github.run_number }}
+        run: |
+          node <<'JS'
+          const fs = require("node:fs");
+          const file = "vscode/package.json";
+          const manifest = JSON.parse(fs.readFileSync(file, "utf8"));
+          const build = process.env.BUILD;
+          manifest.displayName = `Sidemark (fork marsoupilami25, build ${build})`;
+          fs.writeFileSync(file, `${JSON.stringify(manifest, null, 2)}\n`);
+          const id = `${manifest.version}-build.${build}`;
+          fs.appendFileSync(
+            process.env.GITHUB_OUTPUT,
+            `version=${manifest.version}\ntag=fork-vscode-${id}\nvsix=sidemark-fork-${id}.vsix\n`,
+          );
+          JS
+      - name: Package
+        env:
+          VSIX: ${{ steps.name.outputs.vsix }}
+        run: npm --prefix vscode run package -- --out "$RUNNER_TEMP/$VSIX"
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          # Without it, gh could pick the parent repository of the fork.
+          GH_REPO: ${{ github.repository }}
+          BUILD: ${{ github.run_number }}
+          VERSION: ${{ steps.name.outputs.version }}
+          TAG: ${{ steps.name.outputs.tag }}
+          VSIX: ${{ steps.name.outputs.vsix }}
+        run: |
+          cat > "$RUNNER_TEMP/notes.md" <<NOTES
+          Unofficial build of the Sidemark extension for VS Code, made from the main branch of this fork (commit $GITHUB_SHA). It is based on version $VERSION and contains changes that are not in the official extension.
+
+          **Install:** download \`$VSIX\`, then run the command "Extensions: Install from VSIX..." in VS Code and reload the window.
+
+          - This build replaces the official extension, because it has the same identifier.
+          - Keep "Auto Update" off for Sidemark, or a later official version can replace this build.
+          - To go back, uninstall Sidemark and install it again from the Marketplace.
+          NOTES
+          gh release create "$TAG" "$RUNNER_TEMP/$VSIX" \
+            --target "$GITHUB_SHA" \
+            --title "Sidemark $VERSION, fork build $BUILD" \
+            --notes-file "$RUNNER_TEMP/notes.md"
