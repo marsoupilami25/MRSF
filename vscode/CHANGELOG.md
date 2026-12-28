@@ -22,6 +22,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 - Capture the selected text of a new comment from the open document, so that unsaved changes no longer store the wrong text.
 - Follow text diffs: the sidebar shows the comments of the modified file, and shows or adds a comment without leaving the diff.
+- A comment that is both resolved and orphaned has the color of a resolved one in the sidebar, the editor and the Markdown preview, and is counted and grouped with them. The sidebar still shows its "orphaned" badge and the Reanchor button.
 - Escape comment IDs and severities from the sidecar in the sidebar page.
 
 ## [0.6.1] - 2026-11-03
